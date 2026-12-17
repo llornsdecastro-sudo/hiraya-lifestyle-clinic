@@ -6,12 +6,15 @@ and/or on the server (~/public_html) after the rest of the post-deploy chain.
 It changes:
   1. every page and script outside cms/ - removes the stray "tton>" text
      (left over from a broken </button> tag on the Trans Health carousel)
+  1b. every page and script outside cms/ - any other @hirayalifestyle address
+     (e.g. clark@hirayalifestyle.com), shown or in a mailto: link, becomes
+     wellness@hirayalifestyle.com. Addresses in cms/ and in PHP files are listed, not changed.
   2. writes hiraya-ui-fixes.js to the site root (from the copy next to this script)
   3. writes two doctor profile pages with their photos (bios as TAL sent them):
        dr-clharize-urcia/index.html   ->  /dr-clharize-urcia/
        dr-christian-platon/index.html ->  /dr-christian-platon/
      A page already there that this script didn't make is left alone.
-  4. every page outside cms/ - adds <script src="/hiraya-ui-fixes.js?v=2" defer>
+  4. every page outside cms/ - adds <script src="/hiraya-ui-fixes.js?v=3" defer>
      before </head>. That script:
        - hides the round Next arrow on the Men's Health and Weight Wellness carousels
        - stops the "Call 0905-500-3237" button from covering the paragraph
@@ -19,6 +22,10 @@ It changes:
        - tightens the homepage menu bar until "Book Consultation" fits on screen
        - removes any "tton>" text that the page draws by script
        - makes the Dr. Urcia and Dr. Platon cards on the homepage open their pages
+       - shows only wellness@hirayalifestyle.com wherever the page draws an email
+       - adds space between the Season's greetings band and "Our Framework"
+       - takes "Book with Dr. ..." off the homepage doctor cards and renames it
+         "Book a Consultation" on the doctors' own pages
 
 Usage:
   python3 hiraya-ui.py SITE_FOLDER [--dry-run]
@@ -28,13 +35,15 @@ Usage:
 """
 import argparse, os, re, sys
 
-VERSION = "2"
+VERSION = "3"
 JS_NAME = "hiraya-ui-fixes.js"
 TAG = '<script src="/%s?v=%s" defer></script>' % (JS_NAME, VERSION)
 TAG_RE = re.compile(r'<script[^>]*hiraya-ui-fixes\.js[^>]*>\s*</script>\s*', re.I)
 SKIP_DIRS = {"cms", "uploads", "backup", "backups", "screenshots", "site-v2", "v2", "backend", "node_modules", ".git"}
 # ">" + optional whitespace + "tton>"  ->  never matches a real </button>, which has "bu" before "tton>"
 STRAY_RE = re.compile(r'(>\s*)tton>')
+EMAIL = "wellness@hirayalifestyle.com"
+EMAIL_RE = re.compile(r'(?<![\w.%+-])[A-Za-z0-9._%+-]+@hirayalifestyle\.(?:com|clinic|ph|com\.ph)\b', re.I)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -110,6 +119,43 @@ def main():
         rest = len(re.findall(r'(?<!bu)tton>', new))
         if rest:
             left.append("%s: %d other 'tton>' left (the fixes script hides it on the page)" % (os.path.relpath(p, root), rest))
+
+    # 1b. one email address only
+    emails = {}
+    for p in walk(root, (".html", ".htm", ".js", ".jsx", ".json")):
+        if os.path.basename(p) == JS_NAME:
+            continue
+        t = read(p)
+        if "@hirayalifestyle" not in t.lower():
+            continue
+        found = []
+        def sub(m):
+            if m.group(0).lower() == EMAIL:
+                return m.group(0)
+            found.append(m.group(0))
+            return EMAIL
+        new = EMAIL_RE.sub(sub, t)
+        if found:
+            write(p, new, dry)
+            for e in found:
+                emails[e.lower()] = emails.get(e.lower(), 0) + 1
+            log.append("%s: email changed to %s x%d" % (os.path.relpath(p, root), EMAIL, len(found)))
+    if emails:
+        log.append("emails replaced: " + ", ".join("%s x%d" % kv for kv in sorted(emails.items())))
+    # addresses in folders this script doesn't touch (e.g. where the booking form sends mail)
+    # and in PHP mail code anywhere (a sender address there must stay a real mailbox)
+    check = list(walk(root, (".php",)))
+    for d in sorted(SKIP_DIRS & {"cms", "backend"}):
+        for dd, _, files in os.walk(os.path.join(root, d)):
+            check += [os.path.join(dd, f) for f in files
+                      if f.lower().endswith((".php", ".json", ".html", ".js", ".env", ".ini", ".txt"))]
+    for fp in check:
+        try:
+            hits = sorted(set(m.lower() for m in EMAIL_RE.findall(read(fp))) - {EMAIL})
+        except OSError:
+            continue
+        if hits:
+            left.append("%s: has %s - not changed (check by hand if it should be %s)" % (os.path.relpath(fp, root), ", ".join(hits), EMAIL))
 
     # 2. the script file
     dest = os.path.join(root, JS_NAME)

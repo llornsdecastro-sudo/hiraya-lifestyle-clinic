@@ -1,4 +1,4 @@
-/* HIRAYA UI fixes v2 (Dec 2026). Added by hiraya-ui.py. Safe to remove: delete this file and its <script> tag. */
+/* HIRAYA UI fixes v3 (Dec 2026). Added by hiraya-ui.py. Safe to remove: delete this file and its <script> tag. */
 (function () {
   "use strict";
   var CSS = [
@@ -23,8 +23,16 @@
     /* 5. doctor cards without a page link: whole card opens the doctor's page */
     "article.hy-card{position:relative!important;cursor:pointer}",
     "a.hy-card-link{position:absolute!important;inset:0!important;z-index:5!important;border-radius:inherit;background:transparent}",
-    "a.hy-card-link:focus-visible{outline:3px solid #427d8f;outline-offset:3px}"
+    "a.hy-card-link:focus-visible{outline:3px solid #427d8f;outline-offset:3px}",
+    /* 7. space between the Season's greetings band and "Our Framework" */
+    ".hy-xmas{margin-bottom:64px!important}",
+    "@media (max-width:767px){.hy-xmas{margin-bottom:36px!important}}"
   ].join("\n");
+
+  var EMAIL = "wellness@hirayalifestyle.com";
+  var EMAIL_RE = /[A-Za-z0-9._%+-]+@hirayalifestyle\.(?:com\.ph|com|clinic|ph)\b/gi;
+  var BOOK_DR = /^\s*book\s+with\s+dr\b/i;
+  var BOOK_LABEL = "Book a Consultation";
 
   var DOCTOR_PAGES = [
     { name: /urcia/i, href: "/dr-clharize-urcia/", label: "Dr. Clharize Anne C. Urcia, MD: read profile" },
@@ -150,6 +158,68 @@
     }
   }
 
+  // 6. One email address everywhere: any other @hirayalifestyle address becomes wellness@.
+  function fixEmails() {
+    if (!document.body) return;
+    function swap(s) { return s.replace(EMAIL_RE, function (m) { return m.toLowerCase() === EMAIL ? m : EMAIL; }); }
+    var as = document.querySelectorAll("a[href]");
+    for (var i = 0; i < as.length; i++) {
+      var h = as[i].getAttribute("href");
+      if (!/^\s*mailto:/i.test(h)) continue;
+      var nh = swap(h);
+      if (nh !== h) as[i].setAttribute("href", nh);
+    }
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var n, hits = [];
+    while ((n = w.nextNode())) {
+      if (n.nodeValue.toLowerCase().indexOf("@hirayalifestyle") === -1) continue;
+      var t = n.parentNode && n.parentNode.nodeName;
+      if (t === "SCRIPT" || t === "STYLE") continue;
+      hits.push(n);
+    }
+    for (i = 0; i < hits.length; i++) {
+      var v = swap(hits[i].nodeValue);
+      if (v !== hits[i].nodeValue) hits[i].nodeValue = v;
+    }
+    var fs = document.querySelectorAll("input[placeholder*='@hirayalifestyle'], input[value*='@hirayalifestyle']");
+    for (i = 0; i < fs.length; i++) {
+      var ph = fs[i].getAttribute("placeholder");
+      if (ph) fs[i].setAttribute("placeholder", swap(ph));
+      if (fs[i].type === "hidden" && fs[i].value) fs[i].value = swap(fs[i].value);
+    }
+  }
+
+  // 7. Season's greetings band sits right on top of "Our Framework": add space under it.
+  function spaceGreeting() {
+    var els = document.querySelectorAll("[aria-label]");
+    for (var i = 0; i < els.length; i++) {
+      if (/christmas greeting|season'?s greeting|holiday greeting/i.test(els[i].getAttribute("aria-label"))) els[i].classList.add("hy-xmas");
+    }
+  }
+
+  // 8. "Book with Dr. ..." buttons: off the homepage doctor cards; "Book a Consultation" on the doctors' pages.
+  function isHome() { return /^\/(index\.html?)?$/i.test(location.pathname); }
+  function fixBookButtons() {
+    var as = document.querySelectorAll("a");
+    for (var i = 0; i < as.length; i++) {
+      var a = as[i];
+      if (!BOOK_DR.test(a.textContent || "")) continue;
+      if (isHome() && a.closest("article")) {
+        a.classList.add("hy-hide");
+        a.setAttribute("aria-hidden", "true");
+        a.tabIndex = -1;
+        continue;
+      }
+      var w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT, null), n, first = true;
+      while ((n = w.nextNode())) {
+        if (!n.nodeValue.trim()) continue;
+        if (first) { n.nodeValue = n.nodeValue.replace(/\S[\s\S]*\S|\S/, BOOK_LABEL); first = false; }
+        else n.nodeValue = "";
+      }
+      if (a.getAttribute("aria-label") && BOOK_DR.test(a.getAttribute("aria-label"))) a.setAttribute("aria-label", BOOK_LABEL);
+    }
+  }
+
   function run() {
     try { addStyle(); } catch (e) {}
     try { hideArrows(); } catch (e) {}
@@ -157,6 +227,9 @@
     try { fixCallBands(); } catch (e) {}
     try { fitNav(); } catch (e) {}
     try { linkDoctorCards(); } catch (e) {}
+    try { fixEmails(); } catch (e) {}
+    try { spaceGreeting(); } catch (e) {}
+    try { fixBookButtons(); } catch (e) {}
   }
 
   var timer = null;
