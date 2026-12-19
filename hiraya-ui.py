@@ -8,13 +8,20 @@ It changes:
      (left over from a broken </button> tag on the Trans Health carousel)
   1b. every page and script outside cms/ - any other @hirayalifestyle address
      (e.g. clark@hirayalifestyle.com), shown or in a mailto: link, becomes
-     wellness@hirayalifestyle.com. Addresses in cms/ and in PHP files are listed, not changed.
+     wellness@hirayalifestyle.com. The staff, doctor and CRM portal pages in cms/ (.html/.js,
+     not cms/content/) get the same change. Addresses in PHP files and cms/content/ are listed, not changed.
+  1c. every page and script outside cms/ - Quezon City is by appointment only (no walk-ins yet):
+       "Walk-ins welcome by appointment at either clinic."  -> QC by appointment only, Clark unchanged
+       "Walk in or book ahead at either HIRAYA clinic"      -> "Book ahead at either HIRAYA clinic (...)"
+       QC hours "Mon-Sat, 9 AM - 7 PM . Sun by appt"         -> "By appointment only . Mon-Sat, ..."
+       "Drop by, or drop us a line."                         -> "Book a visit, or drop us a line."
+     Any other "walk-in" wording is listed in the output, not changed.
   2. writes hiraya-ui-fixes.js to the site root (from the copy next to this script)
   3. writes two doctor profile pages with their photos (bios as TAL sent them):
        dr-clharize-urcia/index.html   ->  /dr-clharize-urcia/
        dr-christian-platon/index.html ->  /dr-christian-platon/
      A page already there that this script didn't make is left alone.
-  4. every page outside cms/ - adds <script src="/hiraya-ui-fixes.js?v=3" defer>
+  4. every page outside cms/ - adds <script src="/hiraya-ui-fixes.js?v=5" defer>
      before </head>. That script:
        - hides the round Next arrow on the Men's Health and Weight Wellness carousels
        - stops the "Call 0905-500-3237" button from covering the paragraph
@@ -26,16 +33,29 @@ It changes:
        - adds space between the Season's greetings band and "Our Framework"
        - takes "Book with Dr. ..." off the homepage doctor cards and renames it
          "Book a Consultation" on the doctors' own pages
+  5. cms/portal-core.js (the staff and doctor portals' shared script) - a backup is kept
+     as cms/portal-core.js.pre-hiraya-ui the first time:
+       - a save whose reply can't be read is no longer sent a second time (that resend made
+         duplicate records and duplicate uploaded files)
+       - pressing Save twice, or picking the same file twice within a minute, saves once
+       - adds Delete buttons: files (to Google Drive Trash), visit notes and prescriptions
+         (doctor's own), appointments (staff). They need the CRM script's deleteFile /
+         deleteRecord actions (Code.gs version with driveDelete_ and deleteRecord_).
+       - adds a "Confirmed" step to the appointment pipeline (Scheduled -> Confirmed ->
+         Arrived): staff get a Confirm button, doctors can start a consult from it, and
+         the CRM script emails the patient when an appointment is set to Confirmed
+     cms/doctor.html and cms/staff.html load it with ?v=hy2 so browsers get the new copy.
 
 Usage:
   python3 hiraya-ui.py SITE_FOLDER [--dry-run]
   python3 hiraya-ui.py SITE_FOLDER --remove     (undo: takes the script tag, the script file
-                                                 and the two doctor pages out; the removed
+                                                 and the two doctor pages out, and puts back
+                                                 cms/portal-core.js from its backup; the removed
                                                  "tton>" text stays removed)
 """
 import argparse, os, re, sys
 
-VERSION = "3"
+VERSION = "7"
 JS_NAME = "hiraya-ui-fixes.js"
 TAG = '<script src="/%s?v=%s" defer></script>' % (JS_NAME, VERSION)
 TAG_RE = re.compile(r'<script[^>]*hiraya-ui-fixes\.js[^>]*>\s*</script>\s*', re.I)
@@ -44,6 +64,37 @@ SKIP_DIRS = {"cms", "uploads", "backup", "backups", "screenshots", "site-v2", "v
 STRAY_RE = re.compile(r'(>\s*)tton>')
 EMAIL = "wellness@hirayalifestyle.com"
 EMAIL_RE = re.compile(r'(?<![\w.%+-])[A-Za-z0-9._%+-]+@hirayalifestyle\.(?:com|clinic|ph|com\.ph)\b', re.I)
+# Quezon City: by appointment only, no walk-ins yet (TAL, Dec 19 2026). Clark is unchanged.
+_D = r"(?:\u2013|&ndash;|&#8211;|\\u2013|-)"      # en dash as text, entity or JS escape
+_M = r"(\u00b7|&middot;|&#183;|\\u00b7)"          # middle dot, captured so the same form is reused
+QC_RULES = [
+    (re.compile(r"Walk-ins welcome by appointment at either clinic\."),
+     lambda m: "Our Quezon City clinic is by appointment only for now, with no walk-ins yet. "
+               "At Angeles Clark, walk-ins are welcome by appointment."),
+    (re.compile(r"Walk in or book ahead at either HIRAYA clinic"),
+     lambda m: "Book ahead at either HIRAYA clinic (Quezon City is by appointment only for now, no walk-ins yet)"),
+    (re.compile(r"Mon" + _D + r"Sat, 9 AM " + _D + r" 7 PM " + _M + r" Sun by appt"),
+     lambda m: "By appointment only " + m.group(1) + " " + m.group(0)),
+    (re.compile(r"Drop by(, or(?:\s|\{' '\}))"),
+     lambda m: "Book a visit" + m.group(1)),
+]
+WALKIN_RE = re.compile(r"walk[- ]?ins?\b", re.I)
+
+
+def qc_appointment_only(text):
+    """Apply QC_RULES once; never twice (safe to re-run)."""
+    n = 0
+    for rx, fn in QC_RULES:
+        def sub(m):
+            nonlocal n
+            if "By appointment only" in text[max(0, m.start() - 40):m.start()]:
+                return m.group(0)
+            n += 1
+            return fn(m)
+        text = rx.sub(sub, text)
+    return text, n
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -96,7 +147,8 @@ def main():
         if os.path.isfile(dest) and not dry:
             os.remove(dest)
         d = remove_doctor_pages(root, dry)
-        print(("DRY RUN - nothing written\n" if dry else "") + "script tag removed from %d page(s); %s deleted; %d doctor page(s) deleted" % (n, JS_NAME, d))
+        pr = remove_portal_fixes(root, dry)
+        print(("DRY RUN - nothing written\n" if dry else "") + "script tag removed from %d page(s); %s deleted; %d doctor page(s) deleted; %s" % (n, JS_NAME, d, pr))
         return
 
     src = find_js_source()
@@ -120,9 +172,16 @@ def main():
         if rest:
             left.append("%s: %d other 'tton>' left (the fixes script hides it on the page)" % (os.path.relpath(p, root), rest))
 
-    # 1b. one email address only
+    # 1b. one email address only (site pages, plus the portal pages in cms/ but never cms/content/)
     emails = {}
-    for p in walk(root, (".html", ".htm", ".js", ".jsx", ".json")):
+    portal = []
+    for dd, dirs, files in os.walk(os.path.join(root, "cms")):
+        rel = os.path.relpath(dd, os.path.join(root, "cms")).replace(os.sep, "/")
+        if rel == "content" or rel.startswith("content/"):
+            dirs[:] = []
+            continue
+        portal += [os.path.join(dd, f) for f in files if f.lower().endswith((".html", ".htm", ".js"))]
+    for p in list(walk(root, (".html", ".htm", ".js", ".jsx", ".json"))) + portal:
         if os.path.basename(p) == JS_NAME:
             continue
         t = read(p)
@@ -149,13 +208,34 @@ def main():
         for dd, _, files in os.walk(os.path.join(root, d)):
             check += [os.path.join(dd, f) for f in files
                       if f.lower().endswith((".php", ".json", ".html", ".js", ".env", ".ini", ".txt"))]
+    portal_set = set(portal)
     for fp in check:
+        if fp in portal_set:
+            continue
         try:
             hits = sorted(set(m.lower() for m in EMAIL_RE.findall(read(fp))) - {EMAIL})
         except OSError:
             continue
         if hits:
             left.append("%s: has %s - not changed (check by hand if it should be %s)" % (os.path.relpath(fp, root), ", ".join(hits), EMAIL))
+
+    # 1c. Quezon City by appointment only
+    walk_left = []
+    for p in walk(root, (".html", ".htm", ".js", ".jsx", ".json")):
+        if os.path.basename(p) == JS_NAME:
+            continue
+        t = read(p)
+        new, n = qc_appointment_only(t)
+        if n:
+            write(p, new, dry)
+            log.append("%s: Quezon City set to by appointment only x%d" % (os.path.relpath(p, root), n))
+        for m in WALKIN_RE.finditer(new):
+            ctx = new[max(0, m.start() - 60):m.end() + 60]
+            if "no walk-ins yet" in ctx or "walk-ins are welcome by appointment" in ctx:
+                continue
+            walk_left.append("%s: other walk-in wording, not changed: ...%s..." % (
+                os.path.relpath(p, root), re.sub(r"\s+", " ", ctx).strip()))
+    left += walk_left[:20]
 
     # 2. the script file
     dest = os.path.join(root, JS_NAME)
@@ -185,7 +265,112 @@ def main():
         write(p, new, dry)
     log.append("script tag: added to %d page(s), refreshed on %d" % (added, updated))
 
+    # 5. portals: no double saves, Delete buttons
+    log += patch_portal(root, dry)
+
     print(("DRY RUN - nothing written\n" if dry else "") + "\n".join(log + left))
+
+# ---------------------------------------------------------------------------
+# Staff and doctor portals (cms/portal-core.js): stop double saves, add Delete.
+# ---------------------------------------------------------------------------
+PORTAL_JS = "hiraya-portal-fixes.js"
+PORTAL_START = "/* hiraya-ui portal fixes start"
+PORTAL_END = "/* hiraya-ui portal fixes end */"
+PORTAL_BLOCK_RE = re.compile(r"[ \t]*/\* hiraya-ui portal fixes start.*?/\* hiraya-ui portal fixes end \*/\n?", re.S)
+# the old post(): when the reply can't be read, it sent the same save again (no-cors)
+RESEND_RE = re.compile(r"\.catch\(function \(\) \{\s*return fetch\(P\.conn\.endpoint, \{ method: 'POST', mode: 'no-cors'.*?"
+                       r"\.then\(function \(\) \{ return \{ ok: true, blind: true \}; \}\);\s*\}\);", re.S)
+NO_RESEND = ("/* hiraya-ui: never send a save twice */ .catch(function () { return { ok: true, blind: true }; });")
+CORE_SRC_RE = re.compile(r'src="portal-core\.js(\?v=[^"]*)?"')
+
+def patch_portal(root, dry):
+    out = []
+    core = os.path.join(root, "cms", "portal-core.js")
+    if not os.path.isfile(core):
+        return ["cms/portal-core.js: not found - portal fixes skipped"]
+    here = os.path.dirname(os.path.abspath(__file__))
+    srcp = os.path.join(here, PORTAL_JS)
+    if not os.path.isfile(srcp):
+        return ["%s not found next to this script - portal fixes skipped" % PORTAL_JS]
+    block = read(srcp).rstrip("\n") + "\n"
+    t = read(core)
+    bak = core + ".pre-hiraya-ui"
+    if PORTAL_START not in t and "hiraya-ui: never send a save twice" not in t and not os.path.exists(bak) and not dry:
+        with open(bak, "w", encoding="utf-8") as fh:
+            fh.write(t)
+        out.append("cms/portal-core.js: backup saved as portal-core.js.pre-hiraya-ui")
+    new, n = RESEND_RE.subn(NO_RESEND, t)
+    if n:
+        out.append("cms/portal-core.js: second send of a save removed")
+    elif "hiraya-ui: never send a save twice" not in new:
+        out.append("cms/portal-core.js: WARNING - couldn't find the resend in post(); duplicate fix not applied")
+    new = PORTAL_BLOCK_RE.sub("", new)
+    end = new.rstrip().rfind("})();")
+    if end < 0:
+        return out + ["cms/portal-core.js: WARNING - unexpected file end; Delete buttons not added"]
+    new = new[:end] + block + new[end:]
+    if new != t:
+        write(core, new, dry)
+        out.append("cms/portal-core.js: Delete buttons and save guard added")
+    for page in ("doctor.html", "staff.html"):
+        pp = os.path.join(root, "cms", page)
+        if not os.path.isfile(pp):
+            continue
+        h = read(pp)
+        h2 = CORE_SRC_RE.sub('src="portal-core.js?v=hy2"', h)
+        h2, note = confirm_step(page, h2)
+        if note:
+            out.append("cms/%s: %s" % (page, note))
+        if h2 != h:
+            write(pp, h2, dry)
+            out.append("cms/%s: loads the new portal-core.js" % page)
+    return out
+
+# "Confirmed" appointment step: staff Confirm button, doctors may start a consult from it
+CONF_MARK = "/*hy-confirmed*/"
+STAFF_SCHED_RE = re.compile(r"if\(st==='Scheduled'\)(\s*)acts\+='<button class=\"btn sm ok\" data-st=\"Arrived\"")
+STAFF_CONF = ("if(st==='Scheduled')\\1acts+='<button class=\"btn sm\" data-st=\"Confirmed\" data-id=\"'+esc(a.id)+'\">Confirm</button>';"
+              + CONF_MARK + "if(st==='Scheduled'||st==='Confirmed')\\1acts+='<button class=\"btn sm ok\" data-st=\"Arrived\"")
+DOC_START_RE = re.compile(r"st==='Scheduled'\|\|st==='Arrived'")
+DOC_CONF = "st==='Scheduled'||st==='Confirmed'" + CONF_MARK + "||st==='Arrived'"
+
+def confirm_step(page, h):
+    if CONF_MARK in h:
+        return h, ""
+    if page == "staff.html":
+        h2, n = STAFF_SCHED_RE.subn(STAFF_CONF, h, count=1)
+        return (h2, "Confirm button added to appointments") if n else (h, "WARNING - couldn't find the Check in button; Confirm button not added")
+    h2, n = DOC_START_RE.subn(DOC_CONF, h, count=1)
+    return (h2, "Start consult also offered on Confirmed appointments") if n else (h, "WARNING - couldn't find Start consult; left as is")
+
+def remove_confirm_step(root, dry):
+    for page in ("doctor.html", "staff.html"):
+        pp = os.path.join(root, "cms", page)
+        if not os.path.isfile(pp):
+            continue
+        h = read(pp)
+        if CONF_MARK not in h:
+            continue
+        if page == "staff.html":
+            h = re.sub(r"if\(st==='Scheduled'\)(\s*)acts\+='<button class=\"btn sm\" data-st=\"Confirmed\".*?" + re.escape(CONF_MARK)
+                       + r"if\(st==='Scheduled'\|\|st==='Confirmed'\)\s*", lambda m: "if(st==='Scheduled')" + m.group(1), h, count=1, flags=re.S)
+        else:
+            h = h.replace("||st==='Confirmed'" + CONF_MARK, "")
+        write(pp, h, dry)
+
+def remove_portal_fixes(root, dry):
+    remove_confirm_step(root, dry)
+    core = os.path.join(root, "cms", "portal-core.js")
+    bak = core + ".pre-hiraya-ui"
+    if not os.path.isfile(bak):
+        return "portal-core.js: no backup, left as is"
+    if not dry:
+        with open(bak, encoding="utf-8") as fh:
+            old = fh.read()
+        with open(core, "w", encoding="utf-8") as fh:
+            fh.write(old)
+        os.remove(bak)
+    return "portal-core.js put back from its backup"
 
 # ---------------------------------------------------------------------------
 # Doctor profile pages (Dr. Urcia, Dr. Platon). Bios are TAL's own wording.

@@ -1,4 +1,4 @@
-/* HIRAYA UI fixes v3 (Dec 2026). Added by hiraya-ui.py. Safe to remove: delete this file and its <script> tag. */
+/* HIRAYA UI fixes v5 (Dec 2026). Added by hiraya-ui.py. Safe to remove: delete this file and its <script> tag. */
 (function () {
   "use strict";
   var CSS = [
@@ -33,6 +33,16 @@
   var EMAIL_RE = /[A-Za-z0-9._%+-]+@hirayalifestyle\.(?:com\.ph|com|clinic|ph)\b/gi;
   var BOOK_DR = /^\s*book\s+with\s+dr\b/i;
   var BOOK_LABEL = "Book a Consultation";
+  // Quezon City is by appointment only, no walk-ins yet (TAL, Dec 19 2026). Clark is unchanged.
+  var QC_RULES = [
+    [/Walk-ins welcome by appointment at either clinic\./,
+      "Our Quezon City clinic is by appointment only for now, with no walk-ins yet. At Angeles Clark, walk-ins are welcome by appointment."],
+    [/Walk in or book ahead at either HIRAYA clinic/,
+      "Book ahead at either HIRAYA clinic (Quezon City is by appointment only for now, no walk-ins yet)"],
+    [/Mon\u2013Sat, 9 AM \u2013 7 PM \u00b7 Sun by appt/,
+      "By appointment only \u00b7 Mon\u2013Sat, 9 AM \u2013 7 PM \u00b7 Sun by appt"],
+    [/^(\s*)Drop by, or(\s*)$/, "$1Book a visit, or$2"]
+  ];
 
   var DOCTOR_PAGES = [
     { name: /urcia/i, href: "/dr-clharize-urcia/", label: "Dr. Clharize Anne C. Urcia, MD: read profile" },
@@ -220,6 +230,24 @@
     }
   }
 
+  // 9. Quezon City: by appointment only.
+  function qcAppointmentOnly() {
+    if (!document.body) return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, hits = [];
+    while ((n = w.nextNode())) {
+      var v = n.nodeValue;
+      if (!/Walk|Sun by appt|Drop by/.test(v) || /By appointment only|by appointment only for now/.test(v)) continue;
+      var t = n.parentNode && n.parentNode.nodeName;
+      if (t === "SCRIPT" || t === "STYLE" || t === "TEXTAREA") continue;
+      hits.push(n);
+    }
+    for (var i = 0; i < hits.length; i++) {
+      var s = hits[i].nodeValue;
+      for (var k = 0; k < QC_RULES.length; k++) s = s.replace(QC_RULES[k][0], QC_RULES[k][1]);
+      if (s !== hits[i].nodeValue) hits[i].nodeValue = s;
+    }
+  }
+
   function run() {
     try { addStyle(); } catch (e) {}
     try { hideArrows(); } catch (e) {}
@@ -230,6 +258,7 @@
     try { fixEmails(); } catch (e) {}
     try { spaceGreeting(); } catch (e) {}
     try { fixBookButtons(); } catch (e) {}
+    try { qcAppointmentOnly(); } catch (e) {}
   }
 
   var timer = null;
