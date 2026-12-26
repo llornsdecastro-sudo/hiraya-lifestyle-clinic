@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """HIRAYA Locations menu + Quezon City page, podcast removed (Dec 2026). Safe to run more than once.
 
-Needs ~/hiraya-angeles.py next to it. Run LAST, after hiraya-angeles.py:
+Needs ~/hiraya-angeles.py next to it. Run after hiraya-angeles.py and before hiraya-online.py:
     python3 ~/hiraya-locations.py ~/public_html --dry-run
     python3 ~/hiraya-locations.py ~/public_html
 Undo (puts back the files saved before a run):
@@ -29,7 +29,7 @@ BACKUP = os.path.expanduser("~/backups/hiraya-locations-" + STAMP)
 HOME = os.path.expanduser("~")
 MARK = "hiraya-locations page"
 QC_MAPS = "https://maps.google.com/maps?q=Family+Hearing+and+Speech+Center,+7+M.+Castro,+Tandang+Sora,+Quezon+City"
-ANG, QC, LOC = "/angeles-clark/", "/quezon-city/", "/locations/"
+ANG, QC, LOC, ONLINE = "/angeles-clark/", "/quezon-city/", "/locations/", "/online-consultation/"
 
 MENU_CSS = """<style id="hy-loc-css">
 .hy-loc{position:relative}
@@ -46,8 +46,11 @@ MENU_CSS = """<style id="hy-loc-css">
 CARET = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 MENU = ('<div class="hy-loc"><a href="%s" aria-haspopup="true">Locations%s</a><div class="hy-loc-menu"><div class="hy-loc-box">'
         '<a href="%s">Angeles Clark<small>Sto. Rosario, Angeles City</small></a>'
-        '<a href="%s">Quezon City<small>Tandang Sora, by appointment</small></a></div></div></div>') % (LOC, CARET, ANG, QC)
+        '<a href="%s">Quezon City<small>Tandang Sora, by appointment</small></a>'
+        '<a href="%s">Online consultation<small>By Google Meet</small></a></div></div></div>') % (LOC, CARET, ANG, QC, ONLINE)
 
+OLD_MENU_RE = re.compile(r'<div class="hy-loc">.*?</div></div></div>', re.S)
+DRAW_RE = re.compile(r'(<a href="/quezon-city/">Quezon City Clinic</a>)(?!\s*<a href="/online-consultation/")')
 DESK_RE = re.compile(r'<a href="/?#podcasts">\s*Podcasts\s*</a>')
 MOB_RE = re.compile(r'<a href="/?#podcasts" data-md-link>\s*Podcasts\s*</a>')
 FOOT_RE = re.compile(r'(<a\b[^>]*href=")/podcast/("[^>]*>)Podcast(</a>)')
@@ -214,8 +217,9 @@ def add_css(s):
 
 def patch(s, rel):
     notes = []
-    s2, n = DESK_RE.subn(lambda m: MENU, s)
+    s2, n = DESK_RE.subn(lambda m: MENU, OLD_MENU_RE.sub(lambda m: MENU, s))
     s2, m = MOB_RE.subn(lambda m: '<a href="%s">Angeles Clark Clinic</a>\n        <a href="%s">Quezon City Clinic</a>' % (ANG, QC), s2)
+    s2, o = DRAW_RE.subn(lambda m: m.group(1) + '\n        <a href="%s">Online Consultation</a>' % ONLINE, s2)
     s2, k = FOOT_RE.subn(r"\g<1>/locations/\g<2>Locations\g<3>", s2)
     s2, q = QC_HEAD_RE.subn(lambda m: '%s<a data-hy-qc="1" href="%s" style="color:inherit;text-underline-offset:4px">HIRAYA Quezon City</a>%s' % (m.group(1), QC, m.group(2)), s2)
     a = 0
@@ -236,7 +240,7 @@ def patch(s, rel):
                 sys.exit("STOP: podcast section edges are unclear, nothing more written")
             s2 = s2[:i] + s2[j + len("</section>"):]
             notes.append("podcast section removed (%d characters)" % (j - i))
-    for c, t in ((n, "menu"), (m, "phone menu"), (k, "footer"), (q, "QC heading link"), (a, "Angeles page menu")):
+    for c, t in ((n, "menu"), (m, "phone menu"), (o, "online link in phone menu"), (k, "footer"), (q, "QC heading link"), (a, "Angeles page menu")):
         if c:
             notes.append(t + (" x%d" % c if c > 1 else ""))
     return s2, notes
