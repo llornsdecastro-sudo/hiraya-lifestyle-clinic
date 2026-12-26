@@ -32,7 +32,8 @@ QC_MAPS = "https://maps.google.com/maps?q=Family+Hearing+and+Speech+Center,+7+M.
 ANG, QC, LOC = "/angeles-clark/", "/quezon-city/", "/locations/"
 
 MENU_CSS = """<style id="hy-loc-css">
-.hy-loc{position:relative;display:inline-block}
+.hy-loc{position:relative}
+.hy-loc>a{display:block;white-space:nowrap}
 .hy-loc>a svg{width:10px;height:10px;margin-left:6px;vertical-align:middle;opacity:.7}
 .hy-loc-menu{position:absolute;left:0;top:100%;padding-top:10px;min-width:250px;display:none;z-index:1000}
 .hy-loc:hover .hy-loc-menu,.hy-loc:focus-within .hy-loc-menu{display:block}
@@ -206,7 +207,9 @@ def do_pages(root, dry, log):
 
 
 def add_css(s):
-    return s if 'id="hy-loc-css"' in s else s.replace("</head>", MENU_CSS + "\n</head>", 1)
+    if 'id="hy-loc-css"' in s:
+        return re.sub(r'<style id="hy-loc-css">.*?</style>', lambda m: MENU_CSS, s, count=1, flags=re.S)
+    return s.replace("</head>", MENU_CSS + "\n</head>", 1)
 
 
 def patch(s, rel):
@@ -221,7 +224,7 @@ def patch(s, rel):
             s2 = s2.replace(ANG_NAV, '<nav aria-label="Main">' + MENU, 1)
             a = 1
         s2 = s2.replace(ANG_FOOT, ANG_FOOT.replace('<a href="/#about">', '<a href="%s">Quezon City</a><a href="/#about">' % QC), 1)
-    if n or a:
+    if n or a or 'id="hy-loc-css"' in s2:
         if "</head>" not in s2:
             notes.append("NO </head>")
         s2 = add_css(s2)
