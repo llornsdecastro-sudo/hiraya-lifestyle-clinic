@@ -25,10 +25,18 @@ STEPS = ("steps", "How an online visit works", [
     ("Request a schedule", "Book online or message us on WhatsApp. Say that you want an online visit and what it's for."),
     ("We confirm the details", "Within 24 hours we confirm your time, the fee, how to pay, and whether an online visit suits your concern."),
     ("Join on Google Meet", "Open the link in a quiet, private place. Have your medicines list and recent lab results ready."),
-    ("Get your next steps", "Your physician explains the plan, including any tests, follow-ups or clinic visit you need.")])
-Q_PAY = ("How much is it and how do I pay?", "We confirm the fee and payment steps when you book, before your visit.")
-Q_WHERE = ("Can I join from outside Angeles or Quezon City?", "Yes, follow-ups can be done from anywhere with a stable connection. If you need an exam or tests, we'll tell you before you travel.")
+    ("Get your next steps", "Your physician explains the plan and sends an e-prescription if you need medicine. We help you arrange any tests or clinic visit.")])
+Q_PAY = ("How much is it and how do I pay?", "We confirm the fee when you book. You can pay online by GCash, Maya, QR Ph, bank transfer, or Visa, Mastercard and JCB cards. Cash is accepted at the clinic.")
+Q_WHERE = ("Can I join from outside Angeles or Quezon City?", "Yes. You can join from anywhere with a stable connection, and our laboratory partners can help with tests near you. If you need an exam, we'll tell you before you travel.")
 Q_PRIV = ("Is it private?", "Your visit is one-on-one with your physician. Use headphones and a private room on your side if you can.")
+Q_RX = ("Can I get a prescription online?", "Yes. If your physician decides that medicine is right for you, they can send you an e-prescription. Some medicines may need an exam or lab results first.")
+Q_LAB = ("Where can I get tested?", "At our clinic, or through our laboratory partners at a time and place that works for you. Your physician then goes over the results with you online.")
+PAY = ("cards", "Ways to pay", [
+    ("E-wallets", "GCash and Maya.", None),
+    ("Cards", "Visa, Mastercard and JCB.", None),
+    ("Bank transfer or QR Ph", "Pay from your banking app. We send the details when we confirm your visit.", None),
+    ("Cash", "Pay at the clinic if you're coming in.", None)])
+Q_FIRST_ALL = ("Can my first visit be online?", "Yes for sexual health consultations and screening, and for our online weight program. For other concerns, the first visit is usually at the clinic in case you need an exam. Message us and we'll tell you if you can start online.")
 Q_FIRST = ("Can my first visit be online?", "First visits usually happen at the clinic because your physician may need to examine you and take baseline labs. Message us about your concern and we'll tell you if you can start online.")
 
 
@@ -41,13 +49,13 @@ def sec(k, h, x):
 PAGES = [
  {"path": HUB, "crumb": "Online consultation", "nav": "All online visits",
   "title": "Online Doctor Consultation (Telehealth) Philippines | HIRAYA",
-  "desc": "Talk to a HIRAYA physician on Google Meet. Online follow-ups for sexual health, hormones, menopause and mental health, plus an online weight program.",
+  "desc": "Talk to a HIRAYA physician on Google Meet. Sexual health, hormone, menopause and weight care, with e-prescriptions, partner labs and online payment.",
   "eyebrow": "Telehealth in the Philippines", "h1": "Online Doctor Consultation in the Philippines",
-  "lead": "See a HIRAYA physician by Google Meet for follow-ups, lab reviews, coaching and our online weight program. If you need an exam or tests, we'll guide you to our Angeles or Quezon City clinic.",
+  "lead": "See a HIRAYA physician by Google Meet. Get answers, an e-prescription if you need one, and lab tests through our partners at a time and place that works for you.",
   "img": "/img/hero-clinic-confidence.jpg", "alt": "A smiling woman at home", "wa": "Hi HIRAYA, I'd like to book an online consultation.",
   "sections": [
    sec("cards", "What you can do online", [
-     ("Sexual health", "Go over concerns, results and follow-up care in private.", HUB + "sexual-health/"),
+     ("Sexual health", "Start online with a private consultation, then arrange your screening.", HUB + "sexual-health/"),
      ("Hormone therapy", "Review symptoms, labs and dose adjustments.", HUB + "hormone-therapy/"),
      ("Weight loss", "A physician-guided program with online check-ins.", HUB + "weight-loss/"),
      ("Menopause and PCOS", "Talk through symptoms, results and long-term care.", HUB + "menopause-pcos/"),
@@ -55,26 +63,33 @@ PAGES = [
      ("Health and life coaching", "Support with food, sleep, stress and life changes.", "/services/wellness-consultations")]),
    sec(*STEPS),
    sec("cards", "Online or at the clinic?", [
-     ("Online usually works for", "Going over lab results, follow-ups, dose reviews, counseling, coaching and questions about your plan.", None),
-     ("Please come in for", "Blood, urine and swab tests, Pap smears and other procedures, or new pain, bleeding, fever or sores.", None)]),
+     ("Online usually works for", "Sexual health consultations, lab results, follow-ups, dose reviews, counseling, coaching and e-prescriptions.", None),
+     ("Please come in for", "Pap smears and other procedures, or new pain, bleeding, fever or sores that need an exam.", None)]),
+   sec("callout", "Lab tests near you", "Our laboratory partners can accommodate your screening at a time and place that works for you. Tell us where you are when you book."),
+   sec(*PAY),
    sec("callout", *URGENT),
-   sec("faq", "Common questions", [Q_FIRST, ("What do I need?", "A phone or computer with a camera, a stable connection and Google Meet. No special equipment is needed."), Q_PAY, Q_WHERE, Q_PRIV])]},
+   sec("faq", "Common questions", [Q_FIRST_ALL, Q_RX, Q_LAB, ("What do I need?", "A phone or computer with a camera, a stable connection and Google Meet. No special equipment is needed."), Q_PAY, Q_WHERE, Q_PRIV])]},
  {"path": HUB + "sexual-health/", "crumb": "Sexual health", "nav": "Sexual health",
-  "title": "Online Sexual Health Consultation Philippines | HIRAYA",
-  "desc": "Private online sexual health follow-ups with a HIRAYA physician on Google Meet. Discuss STI results, ED, libido and next steps without judgment.",
+  "title": "Online Sexual Health Consultation & Screening PH | HIRAYA",
+  "desc": "Private online sexual health consultation in the Philippines. Talk to a physician, get screened through partner labs and receive an e-prescription.",
   "eyebrow": "Online consultation", "h1": "Online Sexual Health Consultation in the Philippines",
-  "lead": "Some conversations are easier from home. Talk to a physician on Google Meet about results, symptoms, performance or prevention, without judgment.",
+  "lead": "Start from home. Talk to a physician on Google Meet, get screened through our laboratory partners, and receive an e-prescription if you need treatment.",
   "img": "/img/hero-clinic-mens-consult.jpg", "alt": "A patient talking with a physician", "wa": "Hi HIRAYA, I'd like to ask about an online sexual health consultation.",
   "alert": ("Possible HIV exposure in the last 72 hours?", "Don't wait for an online visit. Call now, or go to a hospital emergency room or HIV treatment hub. PEP must start within 72 hours."),
   "sections": [
    sec("cards", "What we can talk about online", [
-     ("STI results", "What your results mean, and which treatment or repeat tests you may need.", None),
+     ("STI screening and results", "Which tests to take, what your results mean, and any treatment you need.", None),
      ("Erectile dysfunction and libido", "Possible causes, lab results and how your plan is working.", "/services/mens-health"),
-     ("Prevention", "Which tests to take and when to take them, based on your situation.", None),
+     ("Prevention", "How to lower your risk and how often to get tested.", None),
      ("Partner concerns", "How to talk to a partner and plan testing together.", None)]),
-   sec("callout", "What still needs a clinic visit", "Tests need a blood, urine or swab sample. Sores, discharge, pelvic or testicular pain and fever also need an exam. You can get tested at our Angeles Clark clinic."),
-   sec(*STEPS),
-   sec("faq", "Common questions", [Q_FIRST, ("Can I get tested without coming in?", "No. We need a sample to run the test, but your physician can go over the results with you online."), Q_PRIV, Q_PAY]),
+   sec("steps", "From consultation to treatment", [
+     ("Talk to a physician", "Have a private one-on-one visit on Google Meet. Your first visit can be online."),
+     ("Get screened", "Our laboratory partners accommodate you at a time and place that works for you, or you can visit our Angeles clinic."),
+     ("Go over your results", "Your physician explains them privately and answers your questions."),
+     ("Start treatment", "If you need medicine, your physician sends an e-prescription and plans your follow-up.")]),
+   sec("callout", "When you need an exam in person", "Please come in for sores, unusual discharge, pelvic or testicular pain, or fever. Go to an emergency room if the pain is sudden or severe."),
+   sec(*PAY),
+   sec("faq", "Common questions", [("Can my first visit be online?", "Yes. You can start with an online consultation, and your physician will tell you which tests you need."), Q_LAB, Q_RX, Q_PRIV, Q_PAY]),
    sec("links", "Related care", [("STD testing in Angeles", "/angeles-clark/std-testing/"), ("ED care in Angeles", "/angeles-clark/erectile-dysfunction/"), ("Sexual wellness services", "/services/intimacy")])]},
  {"path": HUB + "hormone-therapy/", "crumb": "Hormone therapy", "nav": "Hormone therapy",
   "title": "Online Hormone Therapy Consultation Philippines | HIRAYA",
@@ -91,7 +106,7 @@ PAGES = [
    sec("callout", "Why labs come first", "Symptoms alone can't confirm a hormone problem. You need blood tests and a physician's review before treatment, then regular labs to keep your levels safe."),
    sec(*STEPS),
    sec("callout", "Get help right away", "Go to an emergency room for chest pain, sudden trouble breathing, or pain and swelling in one leg, especially if you take hormones."),
-   sec("faq", "Common questions", [Q_FIRST, ("I already take hormones from another doctor. Can you help?", "Yes. Prepare your current medicines, doses and latest lab results so the physician can review them with you."), ("How often will I need labs?", "It depends on your treatment and results. Your physician will give you a schedule."), Q_WHERE, Q_PAY])]},
+   sec("faq", "Common questions", [Q_FIRST, ("I already take hormones from another doctor. Can you help?", "Yes. Prepare your current medicines, doses and latest lab results so the physician can review them with you."), ("How often will I need labs?", "It depends on your treatment and results. Your physician will give you a schedule."), Q_RX, Q_WHERE, Q_PAY])]},
  {"path": HUB + "weight-loss/", "crumb": "Weight loss", "nav": "Weight loss",
   "title": "Online Weight Loss Program with a Doctor, Philippines | HIRAYA",
   "desc": "A physician-guided online weight loss program in the Philippines: initial consult, labs before any prescription, follow-ups and doctor chat.",
@@ -106,11 +121,11 @@ PAGES = [
      ("Follow-ups and doctor chat", "Check-ins to adjust your dose, food plan and habits.", None)]),
    sec("steps", "How to start", [
      ("Book your consult", "Request a time online or on WhatsApp and mention the online weight program."),
-     ("Complete your labs", "We'll tell you which tests you need and where you can have them done."),
+     ("Complete your labs", "Have them done at our clinic or through one of our laboratory partners."),
      ("Get your plan", "It covers food, movement, sleep and medication if it suits you."),
      ("Check in online", "We track your progress and side effects, then adjust.")]),
    sec("callout", "Tell us before you start", "Let your physician know if you're pregnant, breastfeeding or planning a pregnancy, have diabetes, or have had pancreatitis, thyroid cancer or an eating disorder. Some treatments won't be safe for you."),
-   sec("faq", "Common questions", [("Is it really online?", "Your consult and check-ins are online. You'll still need lab tests, and your physician may ask you to come in if something needs an exam."), ("Will I get a prescription right away?", "Not automatically. Your physician reviews your history and labs first, and medication is only one option."), ("How much weight will I lose?", "Results vary from person to person. Your physician will help you set a realistic goal."), Q_PAY]),
+   sec("faq", "Common questions", [("Is it really online?", "Your consult and check-ins are online. You'll still need lab tests, and your physician may ask you to come in if something needs an exam."), ("Will I get a prescription right away?", "Not automatically. Your physician reviews your history and labs first. If medicine is right for you, they can send an e-prescription."), ("How much weight will I lose?", "Results vary from person to person. Your physician will help you set a realistic goal."), Q_PAY]),
    sec("links", "Related care", [("Weight wellness program", "/services/weight-wellness"), ("Weight loss in Angeles", "/angeles-clark/weight-loss/")])]},
  {"path": HUB + "menopause-pcos/", "crumb": "Menopause and PCOS", "nav": "Menopause and PCOS",
   "title": "Online Menopause & PCOS Consultation Philippines | HIRAYA",
@@ -126,7 +141,7 @@ PAGES = [
      ("Reviewing your results", "Bring labs or an ultrasound report and go through them with a physician.", None)]),
    sec("callout", "Don't wait for an online visit if", "You have any bleeding after menopause, very heavy bleeding, severe pelvic pain, or a positive pregnancy test with pain or bleeding. You need to be examined in person."),
    sec(*STEPS),
-   sec("faq", "Common questions", [Q_FIRST, ("Do I need tests?", "Usually, yes. Hormone and metabolic labs help confirm what's going on. Tests are done in person."), ("Can I have a Pap smear or ultrasound online?", "No, those need a visit. Your physician can explain the results online."), Q_WHERE, Q_PAY]),
+   sec("faq", "Common questions", [Q_FIRST, ("Do I need tests?", "Usually, yes. Hormone and metabolic labs help confirm what's going on. You can have them done at our clinic or through our laboratory partners."), ("Can I have a Pap smear or ultrasound online?", "No, those need a visit. Your physician can explain the results online."), Q_RX, Q_WHERE, Q_PAY]),
    sec("links", "Related care", [("Women's health", "/services/womens-health"), ("Women's health in Angeles", "/angeles-clark/womens-health/")])]},
 ]
 
@@ -209,6 +224,43 @@ def do_links(root, dry, log):
                     log.append(os.path.relpath(f, root) + ": online link")
 
 
+FACTS = {
+ "index.html": [
+  ("Initial physician consults usually happen in-person so we can run a proper exam and baseline labs.</p>",
+   'You can start online for sexual health consultations and screening, and for our online weight program. Other first visits usually happen in person so we can run a proper exam and baseline labs.</p>\n          <p>Our physicians can send e-prescriptions, and our laboratory partners can accommodate your tests at a time and place that works for you. <a href="/online-consultation/">See how online consultations work</a>.</p>'),
+  ("<p>Payment is settled <b>at the clinic on the day of your visit</b>. We accept:</p>", "<p>You can pay <b>online or at the clinic</b>. We accept:</p>"),
+  ("<li>Cash (PHP)</li>", "<li>Cash (PHP) at the clinic</li>"),
+  ("<li>GCash QR and Maya QR at the front desk</li>", "<li>GCash and Maya</li>\n            <li>Bank transfer or QR Ph</li>"),
+  ("We don't take payment online \u2014 your slot is reserved on confirmation, no card-on-file needed.", "We send the payment details when we confirm your visit, and no card-on-file is needed.")],
+ "assistant-kb.js": [
+  ("Payment is settled at the clinic on the day \u2014 Cash, Card, GCash or Maya.", "You can pay online or at the clinic: cash, card, GCash, Maya, QR Ph or bank transfer."),
+  ("Angeles-Clark, Pampanga is open Mon\u2013Sat, 9 AM \u2013 7 PM. Taguig City is opening soon \u2014 until then we accommodate online consultations anywhere in the Philippines, and your record follows you when Taguig opens.",
+   "Angeles-Clark, Pampanga is open Mon\u2013Sat, 9 AM \u2013 6 PM. Quezon City (Tandang Sora) is by appointment only. We also accommodate online consultations anywhere in the Philippines."),
+  ("is open Mon\u2013Sat, 9 AM \u2013 7 PM, Sunday by appointment. Taguig City in Metro Manila is opening soon; until then online consultations are accommodated anywhere in the Philippines.",
+   "is open Mon\u2013Sat, 9 AM \u2013 6 PM. Quezon City (Tandang Sora) is by appointment only. Online consultations are accommodated anywhere in the Philippines."),
+  ("Yes. Most follow-ups can be done online, and Online Consultation is one of the choices on the booking form. First consults usually happen in person so a physician can examine and baseline properly.",
+   "Yes. You can start online for sexual health and our weight program, and most follow-ups can be done online too. Other first consults usually happen in person. Our physicians can send e-prescriptions.")],
+}
+
+
+def do_facts(root, dry, log):
+    for rel, pairs in FACTS.items():
+        f = os.path.join(root, rel)
+        if not os.path.isfile(f):
+            continue
+        s = new = read(f)
+        for i, (a, b) in enumerate(pairs):
+            if b in new:
+                continue
+            if a in new:
+                new = new.replace(a, b, 1)
+            else:
+                log.append("%s: WARNING, text %d not found" % (rel, i + 1))
+        if new != s:
+            L.write(f, new, dry)
+            log.append(rel + ": payment and online visit answers updated")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("root")
@@ -237,6 +289,7 @@ def main():
             log.append("WARNING: image %s not found" % p["img"])
     L.do_pages(root, a.dry_run, log)
     do_links(root, a.dry_run, log)
+    do_facts(root, a.dry_run, log)
     A.PAGES, A.EXTRA_SITEMAP = PAGES, []
     A.do_studio_sitemap(root, a.dry_run, False, log)
     A.do_sitemap(root, a.dry_run, False, log)
